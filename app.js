@@ -589,7 +589,7 @@
     if (!sess.armed && sess.ready && sess.topFrames >= ARM_TOP_FRAMES) sess.armed = true;
     if (snap.event && sess.phase === 'run' && sess.armed) {
       if (snap.event === 'rep') onValidRep(sess);
-      else onDenied(sess, snap.reasonText);
+      else onDenied(sess, snap.reasonText ? snap.reasonText + (snap.reached !== null ? ' \u00b7 ' + snap.reached + '\u00b0' : '') : null);
     }
     updateHud(sess, snap);
   }

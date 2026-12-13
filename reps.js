@@ -17,8 +17,8 @@
       id: 'pushup',
       label: 'Push-ups',
       joint: 'elbow',
-      DOWN_ANGLE: 90,   // elbow below this = bottom reached
-      UP_ANGLE: 155,    // elbow above this = locked out
+      DOWN_ANGLE: 105,  // elbow below this = bottom reached (2D camera reads real ~90 deg as 95-110)
+      UP_ANGLE: 150,    // elbow above this = locked out
       // BlazePose indices: shoulder, elbow, wrist
       sides: { left: [11, 13, 15], right: [12, 14, 16] }
     },
@@ -26,8 +26,8 @@
       id: 'squat',
       label: 'Squats',
       joint: 'knee',
-      DOWN_ANGLE: 100,  // knee below this = deep enough
-      UP_ANGLE: 160,    // knee above this = standing tall
+      DOWN_ANGLE: 110,  // knee below this = deep enough
+      UP_ANGLE: 155,    // knee above this = standing tall
       // hip, knee, ankle
       sides: { left: [23, 25, 27], right: [24, 26, 28] }
     }
@@ -39,7 +39,9 @@
   var ATTEMPT_MARGIN = 20;       // deg below UP_ANGLE that starts a rep attempt
   var TURN_MARGIN = 12;          // deg of reversal that counts as "turned back"
   var MAX_MISSING_FRAMES = 15;   // after this many unusable frames in a row: reset, wait for lockout
-  var SIDE_SWITCH_MARGIN = 0.15; // other side must be this much more visible to switch sides
+  var SIDE_SWITCH_MARGIN = 0.15;
+  var RAW_TRUST = 35;            // a raw frame within this many deg of the median may set depth/lockout
+                                 // (at 10-15 fps the true bottom is often one frame, which median-of-3 drops) // other side must be this much more visible to switch sides
 
   var REASONS = {
     too_shallow: 'too shallow',
@@ -134,9 +136,9 @@
     var state = 'unknown';
     var reps = 0, denied = 0;
     var ema = null, buf = [], missing = 0;
-    var peak = 0, minA = 180, peakUp = 0;
+    var peak = 0, minA = 180, peakUp = 0, lowSeen = 180, highSeen = 0;
 
-    function snapshot(event, reason, visible) {
+    function snapshot(event, reason, visible, reached) {
       var depth = null;
       if (ema !== null) depth = Math.max(0, Math.min(1, (up - ema) / (up - down)));
       return {
@@ -149,14 +151,15 @@
         depth: depth,
         visible: !!visible,
         reps: reps,
-        denied: denied
+        denied: denied,
+        reached: (typeof reached === 'number') ? Math.round(reached) : null
       };
     }
 
     function reset() {
       state = 'unknown';
       ema = null; buf = []; missing = 0;
-      peak = 0; minA = 180; peakUp = 0;
+      peak = 0; minA = 180; peakUp = 0; lowSeen = 180; highSeen = 0;
     }
 
     function update(rawAngle) {
@@ -177,8 +180,9 @@
       // Threshold crossings use the less-lagged of (EMA, median-of-3), so fast touch-and-go
       // reps are not denied because the EMA never quite reached depth or lockout.
       // Turn detection (reversals) keeps using the smoother EMA.
-      var lo = Math.min(a, m), hi = Math.max(a, m);
-      var event = null, reason = null;
+      var r = (Math.abs(rawAngle - m) <= RAW_TRUST) ? rawAngle : m;
+      var lo = Math.min(a, m, r), hi = Math.max(a, m, r);
+      var event = null, reason = null, reached = null;
 
       switch (state) {
         case 'unknown':
@@ -187,18 +191,22 @@
 
         case 'top':
           if (a > peak) peak = a;
-          if (a < Math.min(up - ATTEMPT_MARGIN, peak - TURN_MARGIN)) {
-            state = 'descending'; minA = a;
+          // lo (not only the lagging EMA) starts the attempt, so at low fps the bottom frame
+          // is not already past by the time the rep is noticed.
+          if (lo < Math.min(up - ATTEMPT_MARGIN, peak - TURN_MARGIN)) {
+            minA = a; lowSeen = lo;
+            state = (lo <= down) ? 'bottom' : 'descending';
           }
           break;
 
         case 'descending':
           if (a < minA) minA = a;
+          if (lo < lowSeen) lowSeen = lo;
           if (lo <= down) {
             state = 'bottom'; minA = a;
           } else if (a > minA + TURN_MARGIN) {
             // Turned back up before reaching depth.
-            denied++; event = 'denied'; reason = 'too_shallow';
+            denied++; event = 'denied'; reason = 'too_shallow'; reached = lowSeen;
             state = 'top'; peak = a;
           }
           break;
@@ -209,24 +217,25 @@
             reps++; event = 'rep';
             state = 'top'; peak = a;
           } else if (a > minA + TURN_MARGIN) {
-            state = 'ascending'; peakUp = a;
+            state = 'ascending'; peakUp = a; highSeen = hi;
           }
           break;
 
         case 'ascending':
           if (a > peakUp) peakUp = a;
+          if (hi > highSeen) highSeen = hi;
           if (hi >= up) {
             reps++; event = 'rep';
             state = 'top'; peak = a;
           } else if (a < peakUp - TURN_MARGIN) {
             // Went back down without locking out.
-            denied++; event = 'denied'; reason = 'no_lockout';
+            denied++; event = 'denied'; reason = 'no_lockout'; reached = highSeen;
             state = (lo <= down) ? 'bottom' : 'descending';
-            minA = a;
+            minA = a; lowSeen = lo;
           }
           break;
       }
-      return snapshot(event, reason, true);
+      return snapshot(event, reason, true, reached);
     }
 
     return {
@@ -247,6 +256,7 @@
     ATTEMPT_MARGIN: ATTEMPT_MARGIN,
     TURN_MARGIN: TURN_MARGIN,
     MAX_MISSING_FRAMES: MAX_MISSING_FRAMES,
+    RAW_TRUST: RAW_TRUST,
     SIDE_SWITCH_MARGIN: SIDE_SWITCH_MARGIN,
     angleAt: angleAt,
     angleFromLandmarks: angleFromLandmarks,
