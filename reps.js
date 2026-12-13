@@ -47,7 +47,10 @@
 
   var REASONS = {
     too_shallow: 'too shallow',
-    no_lockout: 'no lockout'
+    no_lockout: 'no lockout',
+    body_still: 'body did not move',
+    hands_moved: 'hands moved',
+    hips_down: 'hips stayed down'
   };
 
   // ---- Geometry ----------------------------------------------------------
@@ -119,7 +122,7 @@
   // wrists are big, easy landmarks. h = (wrist.y - shoulder.y) / arm length, normalised by the
   // highest recent value (the locked-out top), then mapped to an "equivalent elbow angle"
   // with acos(1 - 2r): r = 1 -> 180 deg, r = 0.5 -> 90 deg, so the elbow thresholds still apply.
-  var ARM_WINDOW = 45, TOP_WINDOW = 150, TOP_FLOOR = 0.55, FUSE_AGREE = 35, FUSE_W = 0.65;
+  var REP_WINDOW = 300, ARM_WINDOW = 45, TOP_WINDOW = 150, TOP_FLOOR = 0.55, FUSE_AGREE = 35, FUSE_W = 0.65;
 
   function dist(p, q, k) { var dx = (p.x - q.x) * k, dy = p.y - q.y; return Math.sqrt(dx * dx + dy * dy); }
   function median(arr) { var s2 = arr.slice().sort(function (a, b) { return a - b; }); return s2[Math.floor(s2.length / 2)]; }
@@ -139,6 +142,17 @@
     });
     if (!hs.length) return elbow;
     var h = hs.reduce(function (a, b) { return a + b; }, 0) / hs.length;
+    // absolute positions for the body-motion check (checkPushupRep)
+    var shY = [], wrY = [], wrX = [], hipY = [];
+    [[11, 15], [12, 16]].forEach(function (p) {
+      var sh = landmarks[p[0]], wr = landmarks[p[1]];
+      if (landmarkOk(sh, vmin) && landmarkOk(wr, vmin)) { shY.push(sh.y); wrY.push(wr.y); wrX.push(wr.x * k); }
+    });
+    [23, 24].forEach(function (i) { if (landmarkOk(landmarks[i], vmin)) hipY.push(landmarks[i].y); });
+    function avg(v) { return v.reduce(function (a, b) { return a + b; }, 0) / v.length; }
+    ctx.rep = ctx.rep || [];
+    ctx.rep.push({ sh: avg(shY), wr: avg(wrY), wx: avg(wrX), hip: hipY.length ? avg(hipY) : null });
+    if (ctx.rep.length > REP_WINDOW) ctx.rep.shift();
     ctx.arms = ctx.arms || [];
     if (ls.length) {
       ctx.arms.push(ls.reduce(function (a, b) { return a + b; }, 0) / ls.length);
@@ -163,6 +177,36 @@
       elbow: elbow ? elbow.angle : null,
       height: rn
     };
+  }
+
+  // Was the last push-up a real one? Call on every counter event; it judges the frames since
+  // the previous call and then starts a new window. A real push-up moves the shoulders a lot
+  // (relative to arm length), keeps the hands planted, and lifts the hips with the chest.
+  // Catches: lying on the floor bending the elbows (shoulders still, hands move) and the
+  // "cobra" (hips stay on the floor). Travel = 90th minus 10th percentile, so one glitch is ignored.
+  var MIN_SHOULDER_TRAVEL = 0.3, MAX_HAND_TRAVEL = 0.35, HAND_VS_SHOULDER = 0.6, MIN_HIP_RATIO = 0.25;
+  function travel(v) {
+    if (v.length < 2) return 0;
+    var s2 = v.slice().sort(function (a, b) { return a - b; });
+    var lo = s2[Math.floor(0.1 * (s2.length - 1))], hi = s2[Math.ceil(0.9 * (s2.length - 1))];
+    return hi - lo;
+  }
+  function checkPushupRep(ctx) {
+    var frames = (ctx && ctx.rep) || [];
+    if (ctx) ctx.rep = [];
+    var L = (ctx && ctx.arms && ctx.arms.length) ? median(ctx.arms) : 0;
+    if (frames.length < 3 || !(L > 1e-6)) return { ok: true, reason: null, reasonText: null };
+    var sh = travel(frames.map(function (f) { return f.sh; })) / L;
+    var wy = travel(frames.map(function (f) { return f.wr; })) / L;
+    var wx = travel(frames.map(function (f) { return f.wx; })) / L;
+    var hand = Math.max(wy, wx);
+    var hips = frames.filter(function (f) { return f.hip !== null; });
+    var reason = null;
+    if (sh < MIN_SHOULDER_TRAVEL) reason = 'body_still';
+    else if (hand > MAX_HAND_TRAVEL || hand > HAND_VS_SHOULDER * sh) reason = 'hands_moved';
+    else if (hips.length >= 0.6 * frames.length && travel(hips.map(function (f) { return f.hip; })) / L < MIN_HIP_RATIO * sh) reason = 'hips_down';
+    return { ok: !reason, reason: reason, reasonText: reason ? REASONS[reason] : null,
+      shoulderTravel: sh, handTravel: hand };
   }
 
   function median3(arr) {
@@ -316,6 +360,7 @@
     angleAt: angleAt,
     angleFromLandmarks: angleFromLandmarks,
     signalFromLandmarks: signalFromLandmarks,
+    checkPushupRep: checkPushupRep,
     createCounter: createCounter
   };
 });

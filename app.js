@@ -601,7 +601,15 @@
       startCountdown(sess);
     }
     sess.topFrames = (snap.visible && snap.state === 'top') ? sess.topFrames + 1 : 0;
-    if (!sess.armed && sess.ready && sess.topFrames >= ARM_TOP_FRAMES) sess.armed = true;
+    if (!sess.armed && sess.ready && sess.topFrames >= ARM_TOP_FRAMES) {
+      sess.armed = true;
+      if (sess.sigCtx) sess.sigCtx.rep = []; // getting into position is not part of the first rep
+    }
+    if (snap.event && sess.ex === 'pushup' && sess.sigCtx && !sess.sim) {
+      // the angle says "rep"; now check the body really moved (not just the elbows)
+      var chk = Reps.checkPushupRep(sess.sigCtx);
+      if (snap.event === 'rep' && !chk.ok) snap = Object.assign({}, snap, { event: 'denied', reason: chk.reason, reasonText: chk.reasonText, reached: null });
+    }
     if (snap.event && sess.phase === 'run' && sess.armed) {
       if (snap.event === 'rep') onValidRep(sess);
       else onDenied(sess, snap.reasonText ? snap.reasonText + (snap.reached !== null ? ' \u00b7 ' + snap.reached + '\u00b0' : '') : null);
