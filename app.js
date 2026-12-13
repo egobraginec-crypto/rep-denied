@@ -510,7 +510,7 @@
     if (info) sess.side = info.side;
     sess.angleInfo = info;
     handleSnap(sess, sess.counter.update(info ? info.angle : null));
-    if (DEBUG) showDebug(sess, info);
+    if (DEBUG) { showDebug(sess, info); recFrame(sess, lm, v, now); }
   }
 
   // ?debug=1 shows the raw signal on screen, for tuning on a real phone.
@@ -522,9 +522,65 @@
       el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99;background:rgba(0,0,0,.75);color:#fff;font:12px ui-monospace,monospace;padding:4px 6px;pointer-events:none';
       document.body.appendChild(el);
     }
-    var sn = sess.lastSnap || {};
-    el.textContent = 'sig ' + (info ? Math.round(info.angle) : '-') + ' | elbow ' + (info && info.elbow != null ? Math.round(info.elbow) : '-') +
-      ' | h ' + (info && info.height != null ? info.height.toFixed(2) : '-') + ' | ' + (sn.state || '-') + ' | ' + (info ? info.side : 'no body');
+    var sn = sess.lastSnap || {}, ck = sess.lastChk;
+    el.textContent = (app.rec ? 'REC ' + app.rec.frames.length + ' | ' : '') + 'sig ' + (info ? Math.round(info.angle) : '-') + ' | elbow ' + (info && info.elbow != null ? Math.round(info.elbow) : '-') +
+      ' | h ' + (info && info.height != null ? info.height.toFixed(2) : '-') + ' | ' + (sn.state || '-') + ' | ' + (info ? info.side : 'no body') +
+      (ck ? ' | last: ' + (ck.ok ? 'ok' : ck.reason) + ' sh ' + (ck.shoulderTravel != null ? ck.shoulderTravel.toFixed(2) : '-') + ' hand ' + (ck.handTravel != null ? ck.handTravel.toFixed(2) : '-') : '');
+    debugPanel();
+  }
+
+  // ---- motion recorder (debug only): saves body landmarks, never the video ----
+  var REC_POINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
+  function debugPanel() {
+    if (document.getElementById('dbgPanel')) return;
+    var p = document.createElement('div'); p.id = 'dbgPanel';
+    p.style.cssText = 'position:fixed;left:6px;top:30px;z-index:99;display:flex;gap:4px;flex-wrap:wrap;max-width:96vw';
+    [['REC honest', 'honest'], ['REC cheat', 'cheat'], ['REC half', 'half'], ['STOP + SAVE', null]].forEach(function (b) {
+      var btn = document.createElement('button');
+      btn.textContent = b[0];
+      btn.style.cssText = 'font:13px ui-monospace,monospace;padding:6px 8px;background:' + (b[1] ? '#c8202f' : '#e9a23b') + ';color:#fff;border:0';
+      btn.onclick = function () { if (b[1]) recStart(b[1]); else recSave(); };
+      p.appendChild(btn);
+    });
+    document.body.appendChild(p);
+  }
+  function recStart(label) {
+    var v = $('video');
+    app.rec = { label: label, ex: app.session ? app.session.ex : null, w: v.videoWidth, h: v.videoHeight, t0: performance.now(), frames: [] };
+    toast('Recording: ' + label + '. Press STOP + SAVE when done.', 1500);
+  }
+  function recFrame(sess, lm, v, now) {
+    var r = app.rec;
+    if (!r) return;
+    var row = [Math.round(now - r.t0)];
+    REC_POINTS.forEach(function (i) {
+      var p = lm && lm[i];
+      if (p) row.push(+p.x.toFixed(4), +p.y.toFixed(4), +(typeof p.visibility === 'number' ? p.visibility : 1).toFixed(2));
+      else row.push(null, null, null);
+    });
+    row.push(sess.lastEv || 0);
+    r.frames.push(row);
+    if (r.frames.length > 1800) recSave();
+  }
+  function recSave() {
+    var r = app.rec;
+    if (!r) { toast('Nothing recorded yet', 1200); return; }
+    app.rec = null;
+    var data = JSON.stringify({ app: 'rep-denied', version: 1, label: r.label, exercise: r.ex, video: [r.w, r.h], points: REC_POINTS,
+      columns: 't, then x,y,visibility per point, then the event the app showed', frames: r.frames });
+    var name = 'rep-denied-' + r.label + '-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
+    var file = null;
+    try { file = new File([data], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).catch(function () { download(data, name); });
+    } else download(data, name);
+  }
+  function download(data, name) {
+    var url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    var aEl = document.createElement('a'); aEl.href = url; aEl.download = name;
+    document.body.appendChild(aEl); aEl.click(); aEl.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    toast('Saved ' + name, 2000);
   }
 
   function stepSim(sess, ts) {
@@ -608,8 +664,10 @@
     if (snap.event && sess.ex === 'pushup' && sess.sigCtx && !sess.sim) {
       // the angle says "rep"; now check the body really moved (not just the elbows)
       var chk = Reps.checkPushupRep(sess.sigCtx);
+      sess.lastChk = chk;
       if (snap.event === 'rep' && !chk.ok) snap = Object.assign({}, snap, { event: 'denied', reason: chk.reason, reasonText: chk.reasonText, reached: null });
     }
+    sess.lastEv = snap.event ? (snap.event === 'rep' ? 'rep' : 'denied:' + (snap.reason || '')) : null;
     if (snap.event && sess.phase === 'run' && sess.armed) {
       if (snap.event === 'rep') onValidRep(sess);
       else onDenied(sess, snap.reasonText ? snap.reasonText + (snap.reached !== null ? ' \u00b7 ' + snap.reached + '\u00b0' : '') : null);
