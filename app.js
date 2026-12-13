@@ -506,10 +506,25 @@
     try { res = app.landmarker.detectForVideo(v, now); } catch (e) { return; }
     var lm = res && res.landmarks && res.landmarks[0];
     sess.landmarks = lm || null;
-    var info = lm ? Reps.angleFromLandmarks(sess.ex, lm, v.videoWidth / v.videoHeight, undefined, sess.side) : null;
+    var info = lm ? Reps.signalFromLandmarks(sess.ex, lm, v.videoWidth / v.videoHeight, undefined, sess.side, sess.sigCtx || (sess.sigCtx = {})) : null;
     if (info) sess.side = info.side;
     sess.angleInfo = info;
     handleSnap(sess, sess.counter.update(info ? info.angle : null));
+    if (DEBUG) showDebug(sess, info);
+  }
+
+  // ?debug=1 shows the raw signal on screen, for tuning on a real phone.
+  var DEBUG = /[?&]debug=1(&|$)/.test(location.search);
+  function showDebug(sess, info) {
+    var el = document.getElementById('dbgLine');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'dbgLine';
+      el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99;background:rgba(0,0,0,.75);color:#fff;font:12px ui-monospace,monospace;padding:4px 6px;pointer-events:none';
+      document.body.appendChild(el);
+    }
+    var sn = sess.lastSnap || {};
+    el.textContent = 'sig ' + (info ? Math.round(info.angle) : '-') + ' | elbow ' + (info && info.elbow != null ? Math.round(info.elbow) : '-') +
+      ' | h ' + (info && info.height != null ? info.height.toFixed(2) : '-') + ' | ' + (sn.state || '-') + ' | ' + (info ? info.side : 'no body');
   }
 
   function stepSim(sess, ts) {
@@ -682,7 +697,7 @@
     sess.ex = ex;
     sess.counter = Reps.createCounter(ex);
     sess.valid = 0; sess.denied = 0; sess.landmarks = null; sess.angleInfo = null;
-    sess.side = null; sess.topFrames = 0; sess.armed = false; // re-arm: changing position is not a rep
+    sess.side = null; sess.sigCtx = null; sess.topFrames = 0; sess.armed = false; // re-arm: changing position is not a rep
     $('hudEx').textContent = ex === 'pushup' ? 'PUSH-UPS' : 'SQUATS';
     $('switchExBtn').textContent = 'Switch to ' + exLabel(otherEx(ex));
     $('counter').textContent = '0'; $('deniedCount').textContent = '0';

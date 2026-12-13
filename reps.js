@@ -19,6 +19,7 @@
       joint: 'elbow',
       DOWN_ANGLE: 105,  // elbow below this = bottom reached (2D camera reads real ~90 deg as 95-110)
       UP_ANGLE: 150,    // elbow above this = locked out
+      turnMargin: 20,   // the pose model jitters more on a horizontal body
       // BlazePose indices: shoulder, elbow, wrist
       sides: { left: [11, 13, 15], right: [12, 14, 16] }
     },
@@ -28,6 +29,7 @@
       joint: 'knee',
       DOWN_ANGLE: 110,  // knee below this = deep enough
       UP_ANGLE: 155,    // knee above this = standing tall
+      turnMargin: 12,
       // hip, knee, ankle
       sides: { left: [23, 25, 27], right: [24, 26, 28] }
     }
@@ -111,6 +113,58 @@
     return { angle: best.angle, side: best.side, points: best.points };
   }
 
+  // ---- Push-up signal --------------------------------------------------
+  // The elbow angle alone is unreliable on a horizontal body (arms overlap, left/right swap,
+  // forearms foreshortened). Shoulder height above the wrists is much steadier: shoulders and
+  // wrists are big, easy landmarks. h = (wrist.y - shoulder.y) / arm length, normalised by the
+  // highest recent value (the locked-out top), then mapped to an "equivalent elbow angle"
+  // with acos(1 - 2r): r = 1 -> 180 deg, r = 0.5 -> 90 deg, so the elbow thresholds still apply.
+  var ARM_WINDOW = 45, TOP_WINDOW = 150, TOP_FLOOR = 0.55, FUSE_AGREE = 35, FUSE_W = 0.65;
+
+  function dist(p, q, k) { var dx = (p.x - q.x) * k, dy = p.y - q.y; return Math.sqrt(dx * dx + dy * dy); }
+  function median(arr) { var s2 = arr.slice().sort(function (a, b) { return a - b; }); return s2[Math.floor(s2.length / 2)]; }
+
+  // ctx: a plain object kept per session (running arm length and top height).
+  function signalFromLandmarks(exerciseId, landmarks, aspect, visMin, preferSide, ctx) {
+    var elbow = angleFromLandmarks(exerciseId, landmarks, aspect, visMin, preferSide);
+    if (exerciseId !== 'pushup' || !landmarks || !landmarks.length) return elbow;
+    ctx = ctx || {};
+    var k = aspect || 1, vmin = (typeof visMin === 'number') ? visMin : VISIBILITY_MIN;
+    var hs = [], ls = [];
+    [[11, 13, 15], [12, 14, 16]].forEach(function (idx) {
+      var sh = landmarks[idx[0]], el = landmarks[idx[1]], wr = landmarks[idx[2]];
+      if (!landmarkOk(sh, vmin) || !landmarkOk(wr, vmin)) return;
+      hs.push(wr.y - sh.y);
+      if (landmarkOk(el, vmin)) ls.push(dist(sh, el, k) + dist(el, wr, k));
+    });
+    if (!hs.length) return elbow;
+    var h = hs.reduce(function (a, b) { return a + b; }, 0) / hs.length;
+    ctx.arms = ctx.arms || [];
+    if (ls.length) {
+      ctx.arms.push(ls.reduce(function (a, b) { return a + b; }, 0) / ls.length);
+      if (ctx.arms.length > ARM_WINDOW) ctx.arms.shift();
+    }
+    if (!ctx.arms.length) return elbow;
+    var L = median(ctx.arms);
+    if (!(L > 1e-6)) return elbow;
+    var r = Math.max(0, Math.min(1, h / L));
+    // top = highest of the last TOP_WINDOW frames after a median-of-3, so one glitch cannot set it
+    ctx.r3 = ctx.r3 || []; ctx.r3.push(r); if (ctx.r3.length > 3) ctx.r3.shift();
+    ctx.tops = ctx.tops || []; ctx.tops.push(median3(ctx.r3)); if (ctx.tops.length > TOP_WINDOW) ctx.tops.shift();
+    var top = Math.max(TOP_FLOOR, Math.max.apply(null, ctx.tops));
+    var rn = Math.min(1, r / top);
+    var pseudo = Math.acos(1 - 2 * rn) * 180 / Math.PI;
+    var angle = pseudo;
+    if (elbow && Math.abs(elbow.angle - pseudo) < FUSE_AGREE) angle = FUSE_W * pseudo + (1 - FUSE_W) * elbow.angle;
+    return {
+      angle: angle,
+      side: elbow ? elbow.side : 'both',
+      points: elbow ? elbow.points : [11, 13, 15],
+      elbow: elbow ? elbow.angle : null,
+      height: rn
+    };
+  }
+
   function median3(arr) {
     if (arr.length < 3) return arr[arr.length - 1];
     var s = arr.slice().sort(function (a, b) { return a - b; });
@@ -132,6 +186,7 @@
     var up = (typeof opts.upAngle === 'number') ? opts.upAngle : ex.UP_ANGLE;
     var alpha = (typeof opts.alpha === 'number') ? opts.alpha : SMOOTHING_ALPHA;
     var maxMissing = (typeof opts.maxMissingFrames === 'number') ? opts.maxMissingFrames : MAX_MISSING_FRAMES;
+    var turn = (typeof opts.turnMargin === 'number') ? opts.turnMargin : (ex.turnMargin || TURN_MARGIN);
 
     var state = 'unknown';
     var reps = 0, denied = 0;
@@ -193,7 +248,7 @@
           if (a > peak) peak = a;
           // lo (not only the lagging EMA) starts the attempt, so at low fps the bottom frame
           // is not already past by the time the rep is noticed.
-          if (lo < Math.min(up - ATTEMPT_MARGIN, peak - TURN_MARGIN)) {
+          if (lo < Math.min(up - ATTEMPT_MARGIN, peak - turn)) {
             minA = a; lowSeen = lo;
             state = (lo <= down) ? 'bottom' : 'descending';
           }
@@ -204,7 +259,7 @@
           if (lo < lowSeen) lowSeen = lo;
           if (lo <= down) {
             state = 'bottom'; minA = a;
-          } else if (a > minA + TURN_MARGIN) {
+          } else if (a > minA + turn) {
             // Turned back up before reaching depth.
             denied++; event = 'denied'; reason = 'too_shallow'; reached = lowSeen;
             state = 'top'; peak = a;
@@ -216,7 +271,7 @@
           if (hi >= up) {
             reps++; event = 'rep';
             state = 'top'; peak = a;
-          } else if (a > minA + TURN_MARGIN) {
+          } else if (a > minA + turn) {
             state = 'ascending'; peakUp = a; highSeen = hi;
           }
           break;
@@ -227,7 +282,7 @@
           if (hi >= up) {
             reps++; event = 'rep';
             state = 'top'; peak = a;
-          } else if (a < peakUp - TURN_MARGIN) {
+          } else if (a < peakUp - turn) {
             // Went back down without locking out.
             denied++; event = 'denied'; reason = 'no_lockout'; reached = highSeen;
             state = (lo <= down) ? 'bottom' : 'descending';
@@ -260,6 +315,7 @@
     SIDE_SWITCH_MARGIN: SIDE_SWITCH_MARGIN,
     angleAt: angleAt,
     angleFromLandmarks: angleFromLandmarks,
+    signalFromLandmarks: signalFromLandmarks,
     createCounter: createCounter
   };
 });
