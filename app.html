@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rep Denied - browser demo</title>
+<meta name="description" content="Browser demo: your camera counts push-ups and squats on your phone and denies half reps.">
+<meta name="theme-color" content="#16130f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316130f'/%3E%3Cpath d='M6 8h20v16H6z' fill='none' stroke='%23d62839' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="index.html" target="_top">REP DENIED</a>
+  <div class="bar-right">
+    <button id="soundBtn" class="chip" type="button" aria-pressed="false">Sound off</button>
+    <a class="chip chip-cta" href="index.html#waitlist" target="_top">Get the app (spring 2027)</a>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HOME: status + today's quest -->
+  <section id="scr-home" class="screen">
+    <div id="demoBanner" class="demo-banner" hidden>
+      <strong>DEMO MODE</strong> Simulated reps. Nothing here is saved.
+      <button type="button" class="link-btn" id="exitDemoBtn">Exit demo</button>
+    </div>
+
+    <div id="penaltyBanner" class="penalty-card" hidden>
+      <div class="penalty-head">PENALTY QUEST</div>
+      <p id="penaltyText"></p>
+    </div>
+
+    <section class="panel" aria-labelledby="statusTitle">
+      <div class="panel-tag" id="statusTitle">STATUS</div>
+      <div class="status-row">
+        <div>
+          <div class="label">RANK</div>
+          <div class="rank" id="rankName">Raw Ore</div>
+        </div>
+        <div class="lvl-box">
+          <div class="label">LEVEL</div>
+          <div class="lvl" id="levelNum">1</div>
+        </div>
+      </div>
+      <div class="xpbar" aria-hidden="true"><div class="xpfill" id="xpFill"></div></div>
+      <div class="row-between small">
+        <span id="xpText">0 / 150 XP</span>
+        <span id="streakText">Streak: 0 days</span>
+      </div>
+      <div class="small dim" id="nextRankText"></div>
+
+      <div class="stats" id="stats">
+        <!-- filled by app.js -->
+      </div>
+      <div class="small dim" id="pointsText"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="questTitle">
+      <div class="panel-tag" id="questTitle">TODAY'S QUEST</div>
+      <div class="quest-line">
+        <div class="row-between"><span>Push-ups</span><span id="qPush">0 / 20</span></div>
+        <div class="qbar"><div class="qfill" id="qPushFill"></div></div>
+      </div>
+      <div class="quest-line">
+        <div class="row-between"><span>Squats</span><span id="qSquat">0 / 30</span></div>
+        <div class="qbar"><div class="qfill" id="qSquatFill"></div></div>
+      </div>
+      <div class="quest-done" id="questDone" hidden>QUEST CLEARED</div>
+      <div class="small dim" id="deniedToday"></div>
+      <div class="btn-grid">
+        <button type="button" class="btn btn-primary" data-start="quest" data-ex="pushup">Start push-ups</button>
+        <button type="button" class="btn btn-primary" data-start="quest" data-ex="squat">Start squats</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="chTitle">
+      <div class="panel-tag" id="chTitle">60-SECOND CHALLENGE</div>
+      <p class="small">Max valid reps of one exercise in 60 seconds. You get a result card to save or share.</p>
+      <div class="small dim" id="bestText"></div>
+      <div class="btn-grid">
+        <button type="button" class="btn" data-start="challenge" data-ex="pushup">Push-ups, 60 s</button>
+        <button type="button" class="btn" data-start="challenge" data-ex="squat">Squats, 60 s</button>
+      </div>
+    </section>
+
+    <div id="demoEntry" class="demo-entry">
+      <button type="button" class="btn btn-wide btn-outline" id="demoBtn">No camera? Try demo mode</button>
+      <p class="small dim">Demo mode uses on-screen buttons to simulate a full rep or a half rep. No camera needed.</p>
+    </div>
+
+    <div id="demoTools" class="panel" hidden>
+      <div class="panel-tag">DEMO TOOLS</div>
+      <p class="small">These only change the demo copy, never your real progress.</p>
+      <div class="btn-grid">
+        <button type="button" class="btn" id="simMissBtn">Simulate a missed day</button>
+        <button type="button" class="btn" id="simLevelBtn">Add 300 XP</button>
+      </div>
+    </div>
+
+    <div class="home-foot small dim">
+      <p>Video never leaves your phone. Reps are counted in this browser tab.</p>
+      <p><button type="button" class="link-btn" id="resetBtn">Reset my progress</button> &middot; <a href="privacy.html">Privacy</a></p>
+    </div>
+  </section>
+
+  <!-- SETUP: camera permission explanation -->
+  <section id="scr-setup" class="screen" hidden>
+    <section class="panel">
+      <div class="panel-tag">CAMERA CHECK</div>
+      <h1 class="setup-title" id="setupTitle">Push-ups</h1>
+      <p><strong>Why the camera:</strong> the app measures the angle of your <span id="setupJoint">elbows</span> to tell a full rep from a half rep.</p>
+      <p><strong>On-device:</strong> the video is processed inside this browser tab on this phone. It is never uploaded, saved or recorded.</p>
+      <div class="placement" id="setupPlacement"></div>
+      <p class="small dim">First start downloads the pose library and model (about 15 MB) from jsDelivr and Google. After that your browser usually keeps them cached.</p>
+      <div id="setupError" class="error-box" role="alert" hidden></div>
+      <div class="btn-col">
+        <button type="button" class="btn btn-primary btn-wide" id="allowCamBtn">Allow camera and start</button>
+        <button type="button" class="btn btn-wide btn-outline" id="setupDemoBtn">No camera? Try demo mode</button>
+        <button type="button" class="link-btn" id="setupBackBtn">Back</button>
+      </div>
+    </section>
+  </section>
+
+  <!-- LIVE: video + overlay -->
+  <section id="scr-live" class="screen screen-live" hidden>
+    <div class="stage" id="stage">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="canvas" aria-label="Camera view with skeleton overlay"></canvas>
+      <div class="hud-top">
+        <div class="hud-ex"><span id="hudMode">QUEST</span> <strong id="hudEx">PUSH-UPS</strong></div>
+        <div class="hud-timer" id="hudTimer" hidden>60</div>
+      </div>
+      <div class="meter" aria-hidden="true">
+        <div class="meter-fill" id="meterFill"></div>
+        <div class="meter-mark meter-up" id="markUp"></div>
+        <div class="meter-mark meter-down" id="markDown"></div>
+      </div>
+      <div class="hud-center" id="hudCenter" hidden></div>
+      <div class="hud-bottom">
+        <div class="form-state" id="formState">Loading...</div>
+        <div class="counter-row">
+          <div class="counter" id="counter" aria-live="polite">0</div>
+          <div class="counter-side">
+            <div class="label">VALID</div>
+            <div class="denied-count"><span id="deniedCount">0</span> denied</div>
+            <div class="small" id="questProg"></div>
+          </div>
+        </div>
+      </div>
+      <div class="toast" id="toast" hidden></div>
+    </div>
+    <div class="live-controls">
+      <div class="sim-btns" id="simBtns" hidden>
+        <button type="button" class="btn btn-primary" data-sim="full">Full rep</button>
+        <button type="button" class="btn btn-danger" data-sim="half">Half rep</button>
+        <button type="button" class="btn" data-sim="nolock">No lockout</button>
+      </div>
+      <div class="row-between">
+        <button type="button" class="btn" id="switchExBtn">Switch exercise</button>
+        <button type="button" class="btn btn-outline" id="endBtn">End</button>
+      </div>
+      <p class="small dim center" id="liveNote">Video never leaves your phone. Stop if you feel pain. Not medical advice.</p>
+    </div>
+  </section>
+
+  <!-- RESULT: challenge card -->
+  <section id="scr-result" class="screen" hidden>
+    <section class="panel">
+      <div class="panel-tag">CHALLENGE RESULT</div>
+      <div class="result-nums">
+        <div><div class="label">VALID</div><div class="big" id="resValid">0</div></div>
+        <div><div class="label">DENIED</div><div class="big crimson" id="resDenied">0</div></div>
+      </div>
+      <p class="small" id="resBest"></p>
+      <img id="cardImg" class="card-img" alt="Result card preview">
+      <div class="btn-col">
+        <a class="btn btn-primary btn-wide" id="downloadBtn" download="rep-denied-60s.png">Download card (PNG)</a>
+        <button type="button" class="btn btn-wide" id="shareBtn" hidden>Share card</button>
+        <div class="btn-grid">
+          <button type="button" class="btn" id="againBtn">Try again</button>
+          <button type="button" class="btn btn-outline" id="resHomeBtn">Back to quest</button>
+        </div>
+      </div>
+      <p class="small dim">The card shows only your rep counts. No name, no photo.</p>
+    </section>
+  </section>
+</main>
+
+<div id="flash" class="flash" hidden aria-live="assertive">
+  <div class="flash-stamp">REP DENIED</div>
+  <div class="flash-reason" id="flashReason">too shallow</div>
+</div>
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div class="panel-tag" id="modalTag">NOTICE</div>
+    <h2 id="modalTitle"></h2>
+    <div id="modalBody"></div>
+    <button type="button" class="btn btn-primary btn-wide" id="modalOk">OK</button>
+  </div>
+</div>
+
+<footer class="safety">Stop if you feel pain. Not medical advice.</footer>
+
+<script src="reps.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

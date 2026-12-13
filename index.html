@@ -1,0 +1,172 @@
+<!-- Rep Denied: working name, check trademark before launch -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+  // The ONLY place the waitlist form URL lives. Replace REPLACE_ME with your Tally form id.
+  var WAITLIST_URL = "https://tally.so/r/REPLACE_ME";
+  document.addEventListener("DOMContentLoaded", function () {
+    var links = document.querySelectorAll("a[data-waitlist]");
+    for (var i = 0; i < links.length; i++) links[i].href = (function(){var m=/[?&]src=([a-z]{2,8})(&|$)/.exec(location.search);return m?WAITLIST_URL+(WAITLIST_URL.indexOf("?")<0?"?":"&")+"src="+m[1]:WAITLIST_URL;})();
+  });
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rep Denied - half reps don't count</title>
+<meta name="description" content="A workout game in the making: your phone camera counts full push-ups and squats and denies half reps. Try the free browser demo.">
+<meta name="theme-color" content="#eee4cf">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23eee4cf'/%3E%3Cpath d='M6 8h20v16H6z' fill='none' stroke='%23c8202f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="index.html">REP DENIED</a>
+    <nav aria-label="Page">
+      <a href="app.html">Demo</a>
+      <a href="#waitlist">Waitlist</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <div class="kicker">A push-up and squat game, in the making</div>
+        <h1>Half reps <span class="mark">don't</span> count.</h1>
+        <p class="lede">Your phone camera watches your push-ups and squats. Full reps count and earn XP. Half reps get stamped <strong>REP DENIED</strong>, on the spot.</p>
+        <div class="btn-row">
+          <a class="btn btn-ink" href="app.html">Try it in your browser</a>
+          <a class="btn" href="#waitlist">Join the waitlist</a>
+        </div>
+        <p class="fineprint">Free browser demo. Video never leaves your phone.</p>
+      </div>
+
+      <figure style="margin:0">
+        <div class="phone" role="img" aria-label="Phone screen: a push-up stopped halfway, with a red REP DENIED stamp and the reason: too shallow">
+          <div class="screen">
+            <div class="scr-hud">QUEST <b>PUSH-UPS</b></div>
+            <svg class="scr-fig" viewBox="0 0 260 140" aria-hidden="true">
+              <line x1="0" y1="118" x2="260" y2="118" stroke="#4a3d2c" stroke-width="2" stroke-dasharray="8 6"/>
+              <polyline points="36,116 92,98 150,80 196,64" fill="none" stroke="#eee4cf" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="196,64 176,92 198,116" fill="none" stroke="#f0a030" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="214" cy="54" r="11" fill="none" stroke="#eee4cf" stroke-width="5"/>
+              <text x="132" y="104" fill="#f0a030" font-family="monospace" font-size="11" font-weight="700">ELBOW 118&#176;</text>
+            </svg>
+            <div class="scr-count">11</div>
+            <div class="scr-den">4 denied</div>
+            <div class="scr-flash">
+              <div class="scr-stamp">REP DENIED</div>
+              <div class="scr-reason">TOO SHALLOW</div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="phone-caption">Drawn in HTML/CSS from the demo's live screen.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <div class="wrap">
+      <div class="kicker">How it works</div>
+      <h2>Down all the way. Up all the way.</h2>
+      <ol class="steps">
+        <li><span>Prop your phone on the floor and step back until your whole body is in view.</span></li>
+        <li><span>The camera tracks your elbow or knee angle, right in the browser on your phone. Nothing is uploaded.</span></li>
+        <li><span>Elbows past 90&#176; (or knees past 100&#176;) and back to lockout: the rep counts. Stop short: REP DENIED.</span></li>
+        <li><span>Clear the daily quest to level up and climb the ranks. Skip a day and the next quest is 50% bigger.</span></li>
+      </ol>
+      <div class="ladder" aria-label="Ranks, lowest to highest">
+        <span>Raw Ore</span><span>Rust</span><span>Cast Iron</span><span>Wrought</span><span>Tempered</span><span>Damascus</span><span>Unbroken</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="try">
+    <div class="wrap try-grid">
+      <div>
+        <div class="kicker">Try it now</div>
+        <h2>The demo runs in your browser.</h2>
+        <p>Open it on your phone, allow the camera and do a few push-ups. No camera, or not in the mood? Demo mode has buttons that simulate a full rep and a half rep.</p>
+        <p>There is a 60-second challenge too: max valid reps in a minute, and a result card you can save.</p>
+        <div class="btn-row">
+          <a class="btn btn-ink" href="app.html">Try it in your browser</a>
+          <a class="btn" href="app.html?demo=1">Open demo mode</a>
+        </div>
+        <div class="status">
+          <strong>Where this is at.</strong> The demo is built by one developer to find out if people want this. The phone app gets built only if enough people sign up. Joining the waitlist is how you vote.
+        </div>
+      </div>
+      <div class="live-frame" id="liveFrame" aria-label="Live demo in demo mode"></div>
+    </div>
+  </section>
+
+  <section class="block waitlist" id="waitlist">
+    <div class="wrap">
+      <div class="kicker" style="color:#cfc3aa">Waitlist</div>
+      <h2>Get told when the app is out.</h2>
+      <p>Planned for spring 2027. Leave your email and you get one message when it launches.</p>
+      <div class="btn-row">
+        <a class="btn" data-waitlist href="#waitlist" target="_blank" rel="noopener">Join the waitlist</a>
+      </div>
+      <p class="note">One email when the app launches, no spam; unsubscribe any time. <a href="privacy.html">Privacy</a></p>
+      <p class="note">The form is hosted by Tally (opens in a new tab).</p>
+    </div>
+  </section>
+
+  <section class="block faq" id="faq">
+    <div class="wrap">
+      <div class="kicker">FAQ</div>
+      <h2>Questions</h2>
+      <details>
+        <summary>When is the app out?</summary>
+        <p>Spring 2027 is the plan, not a guarantee. It depends on whether enough people want it.</p>
+      </details>
+      <details>
+        <summary>Will it cost money?</summary>
+        <p>The plan is a subscription of about USD 4.99/month. The browser demo is free.</p>
+      </details>
+      <details>
+        <summary>Does the video leave my phone?</summary>
+        <p>No. The pose model runs inside your browser on your device. The video is not uploaded, saved or recorded. The first time, the demo downloads the pose library from jsDelivr and the model file from Google, the same way any web page loads a file.</p>
+      </details>
+      <details>
+        <summary>How does it decide what counts?</summary>
+        <p>By joint angles. Push-ups: elbows below about 90&#176;, then back above about 155&#176;. Squats: knees below about 100&#176;, then back above about 160&#176;. Bad light, baggy clothes or an odd camera angle can confuse it. That is part of what the demo is testing.</p>
+      </details>
+      <details>
+        <summary>Is this a fitness program?</summary>
+        <p>No. It counts reps and turns them into a game. It is not medical advice and promises no results. Stop if you feel pain.</p>
+      </details>
+      <details>
+        <summary>Does it work on my phone?</summary>
+        <p>It is built for recent mobile browsers (Chrome, Safari, Firefox) and has been tested on very few devices so far. If the camera part does not work for you, demo mode still shows how it works.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Rep Denied (working name). Stop if you feel pain. Not medical advice.</span>
+    <span><a href="privacy.html">Privacy</a> &middot; <a href="app.html">Demo</a></span>
+  </div>
+</footer>
+
+<script>
+  // Desktop only: embed the live demo (in demo mode, no camera) inside a phone frame.
+  (function () {
+    var holder = document.getElementById("liveFrame");
+    if (!holder || !window.matchMedia || !window.matchMedia("(min-width: 820px)").matches) return;
+    var f = document.createElement("iframe");
+    f.src = "app.html?demo=1";
+    f.title = "Rep Denied demo (demo mode)";
+    f.loading = "lazy";
+    holder.appendChild(f);
+  })();
+</script>
+</body>
+</html>
