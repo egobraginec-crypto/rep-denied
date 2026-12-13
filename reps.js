@@ -184,7 +184,36 @@
   // (relative to arm length), keeps the hands planted, and lifts the hips with the chest.
   // Catches: lying on the floor bending the elbows (shoulders still, hands move) and the
   // "cobra" (hips stay on the floor). Travel = 90th minus 10th percentile, so one glitch is ignored.
-  var MIN_SHOULDER_TRAVEL = 0.3, MAX_HAND_TRAVEL = 0.35, HAND_VS_SHOULDER = 0.6, MIN_HIP_RATIO = 0.25;
+  var MIN_SHOULDER_TRAVEL = 0.3, MAX_HAND_TRAVEL = 0.35, HAND_VS_SHOULDER = 0.6;
+  // Hips must follow the shoulders: robust slope of hip.y against shoulder.y over the rep.
+  // Real recordings (front camera on the floor): honest push-ups 0.18-0.43, lying-on-the-belly
+  // cheat -0.15..0.02. Threshold in between.
+  var MIN_HIP_SLOPE = 0.10, MIN_HIP_FRAMES = 6;
+  // Drop hip samples that jump faster than the shoulders: in a push-up the hips never outrun
+  // the shoulders, so such a jump is the pose model guessing hidden hips (seen at the bottom
+  // of front-camera push-ups, where the chest covers the hips).
+  function cleanHips(frames) {
+    var good = null;
+    return frames.filter(function (f) {
+      if (f.hip === null) return false;
+      if (!good) { good = f; return true; }
+      if (Math.abs(f.hip - good.hip) > Math.abs(f.sh - good.sh) + 0.04) return false;
+      good = f; return true;
+    });
+  }
+  // Theil-Sen: median of pairwise slopes, ignoring pairs whose shoulder heights are too close.
+  function hipSlope(h, minD) {
+    var step = Math.max(1, Math.ceil(h.length / 60)), pts = [];
+    for (var i = 0; i < h.length; i += step) pts.push(h[i]);
+    var sl = [];
+    for (var a = 0; a < pts.length; a++) for (var b = a + 1; b < pts.length; b++) {
+      var d = pts[b].sh - pts[a].sh;
+      if (Math.abs(d) >= minD) sl.push((pts[b].hip - pts[a].hip) / d);
+    }
+    if (!sl.length) return null;
+    sl.sort(function (x, y) { return x - y; });
+    return sl[Math.floor(sl.length / 2)];
+  }
   function travel(v) {
     if (v.length < 2) return 0;
     var s2 = v.slice().sort(function (a, b) { return a - b; });
@@ -200,13 +229,16 @@
     var wy = travel(frames.map(function (f) { return f.wr; })) / L;
     var wx = travel(frames.map(function (f) { return f.wx; })) / L;
     var hand = Math.max(wy, wx);
-    var hips = frames.filter(function (f) { return f.hip !== null; });
+    var withHip = frames.filter(function (f) { return f.hip !== null; }).length;
+    var hips = cleanHips(frames);
+    var shRaw = travel(frames.map(function (f) { return f.sh; }));
+    var slope = (withHip >= 0.6 * frames.length && hips.length >= MIN_HIP_FRAMES) ? hipSlope(hips, Math.max(0.02, 0.25 * shRaw)) : null;
     var reason = null;
     if (sh < MIN_SHOULDER_TRAVEL) reason = 'body_still';
     else if (hand > MAX_HAND_TRAVEL || hand > HAND_VS_SHOULDER * sh) reason = 'hands_moved';
-    else if (hips.length >= 0.6 * frames.length && travel(hips.map(function (f) { return f.hip; })) / L < MIN_HIP_RATIO * sh) reason = 'hips_down';
+    else if (slope !== null && slope < MIN_HIP_SLOPE) reason = 'hips_down';
     return { ok: !reason, reason: reason, reasonText: reason ? REASONS[reason] : null,
-      shoulderTravel: sh, handTravel: hand };
+      shoulderTravel: sh, handTravel: hand, hipSlope: slope };
   }
 
   function median3(arr) {
