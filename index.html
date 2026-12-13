@@ -4,8 +4,8 @@
 <head>
 <meta charset="utf-8">
 <script>
-  // The ONLY place the waitlist form URL lives. Replace REPLACE_ME with your Tally form id.
-  var WAITLIST_URL = "https://tally.so/r/REPLACE_ME";
+  // The ONLY place the waitlist form URL lives. Tally form: Rep Denied waitlist.
+  var WAITLIST_URL = "https://tally.so/r/PRAGVx";
   document.addEventListener("DOMContentLoaded", function () {
     var links = document.querySelectorAll("a[data-waitlist]");
     for (var i = 0; i < links.length; i++) links[i].href = (function(){var m=/[?&]src=([a-z]{2,8})(&|$)/.exec(location.search);return m?WAITLIST_URL+(WAITLIST_URL.indexOf("?")<0?"?":"&")+"src="+m[1]:WAITLIST_URL;})();
