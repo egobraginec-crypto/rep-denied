@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rep Denied - browser demo</title>
-<meta name="description" content="Browser demo: your camera counts push-ups and squats on your phone and denies half reps.">
+<meta name="description" content="Browser demo: your camera counts push-ups and squats on your phone and denies reps that don't go deep enough.">
 <meta name="theme-color" content="#16130f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2316130f'/%3E%3Cpath d='M6 8h20v16H6z' fill='none' stroke='%23d62839' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="app.css">
@@ -32,7 +32,7 @@
         <div class="bank-num" id="bankNum">0</div>
         <div class="bank-unit">MIN<br>EARNED</div>
       </div>
-      <p class="small">1 full rep = 1 minute of TikTok, Instagram or YouTube. Half reps earn nothing.</p>
+      <p class="small">1 full rep = 1 minute of TikTok, Instagram or YouTube. Shallow reps earn nothing.</p>
       <div class="small dim" id="bankToday"></div>
       <div class="btn-grid">
         <button type="button" class="btn btn-primary" data-start="quest" data-ex="pushup">Earn with push-ups</button>
@@ -103,7 +103,7 @@
 
     <div id="demoEntry" class="demo-entry">
       <button type="button" class="btn btn-wide btn-outline" id="demoBtn">No camera? Try demo mode</button>
-      <p class="small dim">Demo mode uses on-screen buttons to simulate a full rep or a half rep. No camera needed.</p>
+      <p class="small dim">Demo mode uses on-screen buttons to simulate a full rep or a shallow one. No camera needed.</p>
     </div>
 
     <div id="demoTools" class="panel game-only" hidden>
@@ -126,7 +126,7 @@
     <section class="panel">
       <div class="panel-tag">CAMERA CHECK</div>
       <h1 class="setup-title" id="setupTitle">Push-ups</h1>
-      <p><strong>Why the camera:</strong> the app measures the angle of your <span id="setupJoint">elbows</span> to tell a full rep from a half rep.</p>
+      <p><strong>Why the camera:</strong> the app measures the angle of your <span id="setupJoint">elbows</span> to tell a full rep from a shallow one.</p>
       <p><strong>On-device:</strong> the video is processed inside this browser tab on this phone. It is never uploaded, saved or recorded.</p>
       <div class="placement" id="setupPlacement"></div>
       <p class="small dim">First start downloads the pose library from this site and the model from Google (about 15 MB in total). After that your browser usually keeps them cached.</p>
@@ -170,7 +170,7 @@
     <div class="live-controls">
       <div class="sim-btns" id="simBtns" hidden>
         <button type="button" class="btn btn-primary" data-sim="full">Full rep</button>
-        <button type="button" class="btn btn-danger" data-sim="half">Half rep</button>
+        <button type="button" class="btn btn-danger" data-sim="half">Shallow rep</button>
         <button type="button" class="btn" data-sim="nolock">No lockout</button>
       </div>
       <div class="row-between">

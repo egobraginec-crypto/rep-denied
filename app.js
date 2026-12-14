@@ -1056,7 +1056,7 @@
     ctx.restore();
 
     ctx.fillStyle = '#eee4cf'; ctx.font = 'bold 58px "Helvetica Neue", Helvetica, Arial, sans-serif';
-    ctx.fillText("Half reps don't count.", 540, 1620);
+    ctx.fillText("Every rep gets judged.", 540, 1620);
     ctx.fillStyle = '#a99c84'; ctx.font = '34px ' + MONO;
     ctx.fillText('Counted on-device by a browser demo', 540, 1690);
 
