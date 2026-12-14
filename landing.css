@@ -58,9 +58,6 @@ img, svg { max-width: 100%; }
   letter-spacing: 0.005em; margin: 8px 0 14px; text-transform: uppercase;
 }
 .hero h1 .mark { position: relative; display: inline-block; color: var(--crimson); }
-.hero h1 .mark::after {
-  content: ""; position: absolute; left: -2px; right: -2px; bottom: -0.02em; height: 0.08em; background: var(--ink); transform: rotate(-1.5deg);
-}
 .lede { font-size: 20px; max-width: 34em; margin: 0; }
 .fineprint { font-family: var(--mono); font-size: 13px; color: var(--ink-soft); }
 
