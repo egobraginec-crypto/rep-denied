@@ -1,13 +1,14 @@
 /*
  * app.js - UI for the Rep Denied browser demo.
  * Depends on reps.js (window.Reps) and game.js (window.Game).
- * The only network resources: MediaPipe Tasks Vision (pinned 0.10.14, jsDelivr) and the
+ * Network resources: MediaPipe Tasks Vision 0.10.14 (self-hosted in vendor/) and the
  * pose_landmarker_lite model (Google storage). Loaded only after the user taps "Allow camera".
  */
 (function () {
   'use strict';
 
-  var MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  // MediaPipe tasks-vision 0.10.14, served from this site (files copied from npm via jsDelivr, SHA-256 checked) so no third-party code runs here.
+  var MP_BASE = './vendor/mediapipe-0.10.14';
   var MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
   var PREF_KEY = 'repdenied.prefs.v1';
   var CHALLENGE_SECONDS = 60;
