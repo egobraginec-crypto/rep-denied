@@ -9,11 +9,18 @@
 
   var MP_BASE = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   var MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
-  var STORE_KEY = 'repdenied.v1';
   var PREF_KEY = 'repdenied.prefs.v1';
   var CHALLENGE_SECONDS = 60;
   var COUNTDOWN_SECONDS = 3;
   var ARM_TOP_FRAMES = 20;   // camera quest: frames held at the top before reps are judged
+  // Test branch "earn your scroll": the same counter, but every valid rep banks 1 minute of
+  // social-media time. The demo only counts; it cannot block or unlock other apps.
+  var MODE = /[?&]mode=scroll(&|$)/.test(location.search) ? 'scroll' : 'game';
+  var SCROLL = MODE === 'scroll';
+  // Each test branch keeps its own game save, so trying one branch never changes the other (no surprise penalty quest).
+  var STORE_KEY = SCROLL ? 'repdenied.scroll.v1' : 'repdenied.v1';
+  var BANK_KEY = 'repdenied.scrollbank.v1';
+  var MIN_PER_REP = 1;
 
   function $(id) { return document.getElementById(id); }
   function today() { return Game.dateKey(new Date()); }
@@ -52,6 +59,23 @@
   function S() { return app.demo ? app.demoState : app.realState; }
   function save() { if (!app.demo) saveJSON(STORE_KEY, app.realState); }
 
+  // ---------------- scroll bank (scroll mode only) ----------------
+  function sanitizeBank(b) {
+    var n = function (v) { v = Math.floor(Number(v)); return isFinite(v) && v > 0 ? Math.min(v, 1e6) : 0; };
+    b = (b && typeof b === 'object') ? b : {};
+    return { total: n(b.total), day: typeof b.day === 'string' ? b.day : '', today: n(b.today) };
+  }
+  app.realBank = sanitizeBank(loadJSON(BANK_KEY));
+  app.demoBank = null;
+  function B() {
+    var b = app.demo ? app.demoBank : app.realBank;
+    if (b.day !== today()) { b.day = today(); b.today = 0; }
+    return b;
+  }
+  function saveBank() { if (!app.demo) saveJSON(BANK_KEY, app.realBank); }
+  function addMinutes(n) { var b = B(); b.total += n; b.today += n; saveBank(); return b; }
+  function minLabel(n) { return n + ' min'; }
+
   // ---------------- sound (WebAudio beeps, off by default) ----------------
   var audioCtx = null;
   function beep(freq, dur, type, vol) {
@@ -80,7 +104,7 @@
   }
 
   // ---------------- screens ----------------
-  var SCREENS = ['home', 'setup', 'live', 'result'];
+  var SCREENS = ['home', 'setup', 'live', 'result', 'earned'];
   function showScreen(name) {
     SCREENS.forEach(function (n) { $('scr-' + n).hidden = (n !== name); });
     window.scrollTo(0, 0);
@@ -148,7 +172,12 @@
     $('deniedToday').textContent = 'Denied today: ' + d.denied;
     $('bestText').textContent = 'Your best: push-ups ' + (s.best.pushup || 0) + ', squats ' + (s.best.squat || 0) + '.';
 
-    var showPenalty = d.penalty && !d.done;
+    if (SCROLL) {
+      var bk = B();
+      $('bankNum').textContent = bk.total;
+      $('bankToday').textContent = 'Earned today: ' + minLabel(bk.today) + (app.demo ? ' (demo copy, not saved)' : '');
+    }
+    var showPenalty = !SCROLL && d.penalty && !d.done;
     $('penaltyBanner').hidden = !showPenalty;
     if (showPenalty) $('penaltyText').textContent = penaltyText(d);
 
@@ -171,6 +200,7 @@
   }
 
   function maybeShowDayNotices() {
+    if (SCROLL) { app.pendingLevelUp = false; return false; }
     var s = S(), d = Game.ensureDay(s, today()).day;
     if (d.penalty && !d.penaltySeen && !d.done) {
       d.penaltySeen = true; save();
@@ -375,7 +405,7 @@
     var sess = {
       kind: kind, ex: ex, sim: sim,
       counter: Reps.createCounter(ex),
-      valid: 0, denied: 0,
+      valid: 0, denied: 0, earned: 0,
       ready: !!sim,
       // Camera quests only count after the user has held the top position for a moment, so
       // getting into position (or standing up after placing the phone) is not judged.
@@ -391,7 +421,8 @@
     };
     app.session = sess;
 
-    $('hudMode').textContent = (sim ? 'DEMO / ' : '') + (kind === 'challenge' ? '60 S CHALLENGE' : (Game.ensureDay(S(), today()).day.penalty ? 'PENALTY QUEST' : 'QUEST'));
+    $('hudMode').textContent = (sim ? 'DEMO / ' : '') + (kind === 'challenge' ? '60 S CHALLENGE' : SCROLL ? 'EARN MINUTES' : (Game.ensureDay(S(), today()).day.penalty ? 'PENALTY QUEST' : 'QUEST'));
+    $('counterLabel').textContent = SCROLL && kind !== 'challenge' ? 'MIN EARNED' : 'VALID';
     $('hudEx').textContent = ex === 'pushup' ? 'PUSH-UPS' : 'SQUATS';
     $('hudTimer').hidden = kind !== 'challenge';
     $('hudTimer').textContent = CHALLENGE_SECONDS;
@@ -680,6 +711,17 @@
     var res = Game.recordRep(S(), sess.ex, true, today());
     save();
     var c = $('counter');
+    if (SCROLL && sess.kind !== 'challenge') {
+      sess.earned += MIN_PER_REP;
+      addMinutes(MIN_PER_REP);
+      app.pendingLevelUp = false;
+      c.textContent = sess.earned;
+      c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
+      beep(988, 0.07);
+      toast('+' + MIN_PER_REP + ' MIN', 600);
+      updateQuestProg(sess);
+      return;
+    }
     c.textContent = sess.valid;
     c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
     beep(988, 0.07);
@@ -719,13 +761,14 @@
   }
 
   function updateQuestProg(sess) {
+    if (SCROLL && sess.kind !== 'challenge') { $('questProg').textContent = 'Bank: ' + minLabel(B().total); return; }
     var d = Game.ensureDay(S(), today()).day;
     $('questProg').textContent = 'Today: ' + d.reps[sess.ex] + ' / ' + d.target[sess.ex] + ' ' + exLabel(sess.ex);
   }
 
   var FORM = {
     pushup: { unknown: 'Straighten your arms to start', top: 'Locked out. Go down.', descending: 'Lower. Elbows past 90.', bottom: 'Depth reached. Push up.', ascending: 'Lock it out.' },
-    squat: { unknown: 'Stand tall to start', top: 'Standing tall. Go down.', descending: 'Lower. Knees past 100.', bottom: 'Depth reached. Stand up.', ascending: 'Stand all the way up.' }
+    squat: { unknown: 'Stand tall to start', top: 'Standing tall. Go down.', descending: 'Lower. Knees past 110.', bottom: 'Depth reached. Stand up.', ascending: 'Stand all the way up.' }
   };
   function updateHud(sess, snap) {
     var text, cls;
@@ -759,18 +802,40 @@
     var sess = app.session;
     if (!sess || sess.kind !== 'quest') return;
     var ex = otherEx(sess.ex);
-    if (sess.sim) { beginLive('quest', ex, true); return; }
+    if (sess.sim) {
+      var carried = sess.earned;
+      beginLive('quest', ex, true);
+      if (SCROLL && app.session) { app.session.earned = carried; $('counter').textContent = String(carried); }
+      return;
+    }
     sess.ex = ex;
     sess.counter = Reps.createCounter(ex);
     sess.valid = 0; sess.denied = 0; sess.landmarks = null; sess.angleInfo = null;
     sess.side = null; sess.sigCtx = null; sess.topFrames = 0; sess.armed = false; // re-arm: changing position is not a rep
     $('hudEx').textContent = ex === 'pushup' ? 'PUSH-UPS' : 'SQUATS';
     $('switchExBtn').textContent = 'Switch to ' + exLabel(otherEx(ex));
-    $('counter').textContent = '0'; $('deniedCount').textContent = '0';
+    $('counter').textContent = SCROLL ? String(sess.earned) : '0'; $('deniedCount').textContent = '0';
     var th = sess.counter.thresholds;
     $('markUp').style.top = meterPos(th.up) + '%';
     $('markDown').style.top = meterPos(th.down) + '%';
     updateQuestProg(sess);
+  }
+
+  function onEnd() {
+    var sess = app.session;
+    if (SCROLL && sess && sess.kind !== 'challenge' && sess.earned > 0) { showEarned(sess); return; }
+    goHome();
+  }
+  function showEarned(sess) {
+    var earned = sess.earned, sim = sess.sim, ex = sess.ex;
+    endSession();
+    var bk = B();
+    $('earnedNum').textContent = earned;
+    $('earnedDetail').textContent = earned + ' full rep' + (earned === 1 ? '' : 's') + ' = ' + minLabel(earned) + ' of TikTok, Instagram or YouTube.' + (sim ? ' (Demo mode: simulated reps.)' : '');
+    $('earnedBank').textContent = 'Scroll bank: ' + minLabel(bk.total) + ' total, ' + minLabel(bk.today) + ' today.' + (app.demo ? ' Demo copy, not saved.' : '');
+    app.lastEarnEx = ex;
+    showScreen('earned');
+    window.scrollTo(0, 0);
   }
 
   function goHome() {
@@ -1034,11 +1099,12 @@
   function enterDemo() {
     app.demo = true; app.pendingLevelUp = false;
     app.demoState = Game.sanitize(JSON.parse(JSON.stringify(app.realState)));
+    app.demoBank = sanitizeBank(JSON.parse(JSON.stringify(app.realBank)));
     renderHome();
   }
   function exitDemo() {
     endSession();
-    app.demo = false; app.demoState = null; app.pendingLevelUp = false;
+    app.demo = false; app.demoState = null; app.demoBank = null; app.pendingLevelUp = false;
     renderHome(); showScreen('home');
   }
 
@@ -1055,8 +1121,11 @@
     }
     clearTimeout(resetTimer);
     b.classList.remove('armed');
-    if (app.demo) app.demoState = Game.newState();
-    else { app.realState = Game.newState(); try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ } }
+    if (app.demo) { app.demoState = Game.newState(); app.demoBank = sanitizeBank(null); }
+    else {
+      app.realState = Game.newState(); if (SCROLL) app.realBank = sanitizeBank(null);
+      try { localStorage.removeItem(STORE_KEY); if (SCROLL) localStorage.removeItem(BANK_KEY); } catch (e) { /* ignore */ }
+    }
     renderHome();
   }
 
@@ -1078,9 +1147,11 @@
       enterDemo();
       beginLive(p.kind, p.ex, true);
     });
-    $('setupBackBtn').addEventListener('click', function () { showScreen('home'); });
+    $('setupBackBtn').addEventListener('click', function () { renderHome(); showScreen('home'); });
     $('allowCamBtn').addEventListener('click', requestCamera);
-    $('endBtn').addEventListener('click', goHome);
+    $('endBtn').addEventListener('click', onEnd);
+    $('earnMoreBtn').addEventListener('click', function () { startSession('quest', app.lastEarnEx || 'pushup'); });
+    $('earnedHomeBtn').addEventListener('click', goHome);
     $('switchExBtn').addEventListener('click', switchExercise);
     document.querySelectorAll('[data-sim]').forEach(function (b) {
       b.addEventListener('click', function () { queueSim(b.getAttribute('data-sim')); });
@@ -1119,6 +1190,14 @@
     });
 
     var params = new URLSearchParams(window.location.search);
+    if (SCROLL) {
+      document.body.classList.add('mode-scroll');
+      document.title = 'Earn your scroll - Rep Denied demo';
+      $('brandLink').href = 'scroll.html';
+      $('ctaLink').href = 'scroll.html#waitlist';
+      $('ctaLink').textContent = 'Get the blocker (2027)';
+      if ($('privacyLink')) $('privacyLink').href = 'privacy.html?from=scroll';
+    }
     if (params.get('demo') === '1') enterDemo();
     renderHome();
     showScreen('home');

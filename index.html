@@ -4,11 +4,16 @@
 <head>
 <meta charset="utf-8">
 <script>
-  // The ONLY place the waitlist form URL lives. Tally form: Rep Denied waitlist.
+  // The ONLY place the waitlist form URL lives. Tally form: Rep Denied waitlist (shared with scroll.html; v=game marks this branch).
   var WAITLIST_URL = "https://tally.so/r/PRAGVx";
   document.addEventListener("DOMContentLoaded", function () {
     var links = document.querySelectorAll("a[data-waitlist]");
-    for (var i = 0; i < links.length; i++) links[i].href = (function(){var m=/[?&]src=([a-z]{2,8})(&|$)/.exec(location.search);return m?WAITLIST_URL+(WAITLIST_URL.indexOf("?")<0?"?":"&")+"src="+m[1]:WAITLIST_URL;})();
+    // src = which social network the visitor came from. Kept for this tab, so it survives a trip through the demo or the privacy page.
+    var m = /[?&]src=([a-z]{2,8})(&|$)/.exec(location.search), src = m ? m[1] : "";
+    try { if (src) sessionStorage.setItem("repdenied.src", src); else src = sessionStorage.getItem("repdenied.src") || ""; } catch (e) {}
+    if (!/^[a-z]{2,8}$/.test(src)) src = "";
+    var url = WAITLIST_URL + (WAITLIST_URL.indexOf("?") < 0 ? "?" : "&") + "v=game" + (src ? "&src=" + src : "");
+    for (var i = 0; i < links.length; i++) links[i].href = url;
   });
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -76,7 +81,7 @@
       <ol class="steps">
         <li><span>Prop your phone on the floor and step back until your whole body is in view.</span></li>
         <li><span>The camera tracks your elbow or knee angle, right in the browser on your phone. Nothing is uploaded.</span></li>
-        <li><span>Elbows past 90&#176; (or knees past 100&#176;) and back to lockout: the rep counts. Stop short: REP DENIED.</span></li>
+        <li><span>Elbows past 90&#176; (or knees past about 110&#176;) and back to lockout: the rep counts. Stop short: REP DENIED.</span></li>
         <li><span>Clear the daily quest to level up and climb the ranks. Skip a day and the next quest is 50% bigger.</span></li>
       </ol>
       <div class="ladder" aria-label="Ranks, lowest to highest">
@@ -108,11 +113,11 @@
     <div class="wrap">
       <div class="kicker" style="color:#cfc3aa">Waitlist</div>
       <h2>Get told when the app is out.</h2>
-      <p>Planned for spring 2027. Leave your email and you get one message when it launches.</p>
+      <p>Planned for spring 2027. Leave your email and you get one message when it launches. Ages 13 and up.</p>
       <div class="btn-row">
         <a class="btn" data-waitlist href="#waitlist" target="_blank" rel="noopener">Join the waitlist</a>
       </div>
-      <p class="note">One email when the app launches, no spam; unsubscribe any time. <a href="privacy.html">Privacy</a></p>
+      <p class="note">One email when the app launches (plus a test invite only if you ask for one). No spam; unsubscribe any time. <a href="privacy.html">Privacy</a></p>
       <p class="note">The form is hosted by Tally (opens in a new tab).</p>
     </div>
   </section>

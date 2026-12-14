@@ -234,3 +234,13 @@ main:has(.screen-live:not([hidden])) { max-width: 720px; padding: 8px; }
 }
 /* live screen already shows the safety line under the controls */
 body:has(.screen-live:not([hidden])) .safety { display: none; }
+
+/* ---------- scroll mode ("earn your scroll" test branch) ---------- */
+.scroll-only { display: none; }
+body.mode-scroll .scroll-only { display: block; }
+body.mode-scroll .game-only { display: none; }
+.bank-row { display: flex; align-items: flex-end; gap: 12px; margin: 6px 0 10px; }
+.bank-num { font-family: var(--display); font-size: 88px; line-height: 0.9; color: var(--amber); font-weight: 700; font-synthesis: none; }
+.bank-unit { font-family: var(--mono); font-size: 13px; letter-spacing: 0.12em; color: var(--bone-dim); padding-bottom: 8px; line-height: 1.3; }
+.honest-box { margin-top: 12px; border: 2px dashed var(--amber); padding: 10px 12px; font-size: 14px; line-height: 1.4; }
+.honest-box strong { font-family: var(--mono); color: var(--amber); letter-spacing: 0.08em; margin-right: 4px; }

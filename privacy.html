@@ -11,26 +11,27 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <a class="wordmark" href="index.html">REP DENIED</a>
-    <nav aria-label="Page"><a href="index.html">Home</a><a href="app.html">Demo</a></nav>
+    <a class="wordmark" id="pHome1" href="index.html">REP DENIED</a>
+    <nav aria-label="Page"><a id="pHome2" href="index.html">Home</a><a id="pDemo" href="app.html">Demo</a></nav>
   </div>
 </header>
 <main class="doc">
   <div class="kicker">Last updated: December 2026</div>
   <h1>Privacy</h1>
-  <p>Short version: the demo keeps your progress on your own device, the camera video never leaves your phone, and the waitlist collects one thing, your email, to send one launch email.</p>
+  <p>Short version: the demo keeps your progress on your own device, the camera video never leaves your phone, and the waitlist collects your email and a few short answers (phone type, age range, and optionally country, testing interest and price), plus which page and social network you came from.</p>
 
   <h2>The camera</h2>
   <p>When you allow the camera, the video is processed inside your browser on your device to find your joints and count reps. It is not uploaded, saved or recorded, and nobody else sees it. The camera stops when you end a session or leave the page.</p>
   <p>To do this, the demo downloads two files the first time: the MediaPipe pose library from jsDelivr (cdn.jsdelivr.net) and the pose model from Google (storage.googleapis.com). Like any file download, those servers see your IP address and browser details. No video or rep data is sent to them.</p>
 
   <h2>Your progress</h2>
-  <p>Level, XP, stats, quests and challenge bests are stored in your browser's localStorage on this device only. There are no accounts, no cookies, no analytics and no tracking. To delete it, tap "Reset my progress" in the demo, or clear this site's data in your browser settings.</p>
+  <p>Level, XP, stats, quests, challenge bests and earned scroll minutes are stored in your browser's localStorage on this device only. There are no accounts, no cookies, no analytics and no tracking. To delete it, tap "Reset my progress" in the demo, or clear this site's data in your browser settings.</p>
   <p>The challenge result card is made on your device. It shows only rep counts. It goes nowhere unless you save or share it yourself.</p>
 
   <h2>The waitlist</h2>
-  <p><strong>What is collected:</strong> your email address, through a form hosted by Tally (tally.so). Tally processes the form for us under its own privacy policy.</p>
-  <p><strong>Why:</strong> to send you one email when the app launches. No spam, no selling or sharing your email, no other marketing.</p>
+  <p><strong>What is collected:</strong> your email address and your answers to a few short questions (phone type, age range, and optionally country, interest in testing and what you would pay), plus which page and which social network the link came from. All of it goes through a form hosted by Tally (tally.so). Tally processes the form for us under its own privacy policy.</p>
+  <p><strong>Why:</strong> to send you one email when the app launches; to decide whether to build the app and for which phones (answers are looked at in total, not person by person); and, only if you say you want to test, to invite you to a test version. No spam, no selling or sharing your email, no other marketing.</p>
+  <p><strong>Age:</strong> the waitlist is for ages 13 and up. We do not knowingly collect emails from children under 13. If you think a child under 13 signed up, write to us and we delete it.</p>
   <p><strong>How to delete it:</strong> use the unsubscribe link in the email, or write to <a href="mailto:luxuryflow777@gmail.com">luxuryflow777@gmail.com</a> and your address will be deleted. If the app is never released, the list will be deleted.</p>
 
   <h2>Hosting</h2>
@@ -38,10 +39,17 @@
 
   <h2>Contact</h2>
   <p>Questions or deletion requests: <a href="mailto:luxuryflow777@gmail.com">luxuryflow777@gmail.com</a></p>
-  <p><a href="index.html">Back to the home page</a></p>
+  <p><a id="pHome3" href="index.html">Back to the home page</a></p>
 </main>
 <footer class="foot">
   <div class="wrap"><span>Rep Denied (working name). Stop if you feel pain. Not medical advice.</span></div>
 </footer>
+<script>
+  // Visitors from the "earn your scroll" branch go back to that branch, not to the game page.
+  if (/[?&]from=scroll(&|$)/.test(location.search)) {
+    ["pHome1", "pHome2", "pHome3"].forEach(function (id) { var a = document.getElementById(id); if (a) a.href = "scroll.html"; });
+    var d = document.getElementById("pDemo"); if (d) d.href = "app.html?mode=scroll";
+  }
+</script>
 </body>
 </html>

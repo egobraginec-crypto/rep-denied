@@ -1,0 +1,187 @@
+<!-- Rep Denied, test branch "earn your scroll". Working name, check trademark before launch -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+  // The ONLY place the waitlist form URL lives. Same Tally form as index.html; v=scroll marks this branch.
+  var WAITLIST_URL = "https://tally.so/r/PRAGVx";
+  var BRANCH = "scroll";
+  document.addEventListener("DOMContentLoaded", function () {
+    // src = which social network the visitor came from. Kept for this tab, so it survives a trip through the demo or the privacy page.
+    var m = /[?&]src=([a-z]{2,8})(&|$)/.exec(location.search), src = m ? m[1] : "";
+    try { if (src) sessionStorage.setItem("repdenied.src", src); else src = sessionStorage.getItem("repdenied.src") || ""; } catch (e) {}
+    if (!/^[a-z]{2,8}$/.test(src)) src = "";
+    var url = WAITLIST_URL + (WAITLIST_URL.indexOf("?") < 0 ? "?" : "&") + "v=" + BRANCH + (src ? "&src=" + src : "");
+    var links = document.querySelectorAll("a[data-waitlist]");
+    for (var i = 0; i < links.length; i++) links[i].href = url;
+  });
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earn your scroll - 1 push-up = 1 minute of TikTok</title>
+<meta name="description" content="An app in the making: lock TikTok, Instagram and YouTube, and unlock them with real push-ups. Your phone camera counts full reps only. Try the free browser demo.">
+<meta name="theme-color" content="#eee4cf">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23eee4cf'/%3E%3Cpath d='M6 8h20v16H6z' fill='none' stroke='%23c8202f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="landing.css">
+<style>
+  .proto { background: var(--ink); color: var(--paper); padding: 12px 16px; border-left: 8px solid var(--amber); max-width: 40em; margin-top: 18px; font-size: 15px; line-height: 1.45; }
+  .proto strong { font-family: var(--mono); color: var(--amber); letter-spacing: 0.08em; margin-right: 4px; }
+  .scr-bank { position: absolute; left: 0; right: 0; top: 70px; text-align: center; }
+  .scr-bank .lbl { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; color: #a99c84; }
+  .scr-bank .num { font-family: var(--display); font-weight: 700; font-synthesis: none; font-size: 92px; line-height: 0.95; color: #f0a030; }
+  .scr-bank .unit { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; }
+  .scr-apps { position: absolute; left: 14px; right: 14px; bottom: 18px; display: grid; gap: 6px; }
+  .scr-app { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 11px; padding: 7px 9px; border: 1px solid #4a3d2c; background: rgba(238,228,207,0.04); }
+  .scr-app b { color: #f0a030; }
+  .scr-app.locked b { color: #ff9aa4; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="wordmark" href="scroll.html">REP DENIED</a>
+    <nav aria-label="Page">
+      <a href="app.html?mode=scroll">Demo</a>
+      <a href="#waitlist">Waitlist</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <div class="kicker">A screen-time blocker, in the making</div>
+        <h1>Earn your <span class="mark">scroll.</span></h1>
+        <p class="lede">Lock TikTok, Instagram and YouTube. Every full push-up unlocks <strong>1 minute</strong>. The camera counts full reps only: half reps get stamped <strong>REP DENIED</strong> and earn nothing.</p>
+        <div class="btn-row">
+          <a class="btn btn-ink" href="app.html?mode=scroll">Try the rep counter</a>
+          <a class="btn" href="#waitlist">Join the waitlist</a>
+        </div>
+        <div class="proto"><strong>PROTOTYPE.</strong> The browser demo counts your reps and minutes. It can't block or unlock other apps: a website can't do that. The blocker app is in development, Android first, planned for spring 2027.</div>
+      </div>
+
+      <figure style="margin:0">
+        <div class="phone" role="img" aria-label="Mockup of the planned app: 12 minutes earned, TikTok and Instagram unlocked for 12 minutes, YouTube locked">
+          <div class="screen">
+            <div class="scr-hud">SCROLL <b>BANK</b></div>
+            <div class="scr-bank">
+              <div class="lbl">EARNED TODAY</div>
+              <div class="num">12</div>
+              <div class="unit">MIN = 12 FULL PUSH-UPS</div>
+            </div>
+            <div class="scr-apps">
+              <div class="scr-app"><span>TikTok</span><b>OPEN 12 MIN</b></div>
+              <div class="scr-app"><span>Instagram</span><b>OPEN 12 MIN</b></div>
+              <div class="scr-app locked"><span>YouTube</span><b>LOCKED</b></div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="phone-caption">Mockup of the planned app. Not a screenshot.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <div class="wrap">
+      <div class="kicker">How the app will work</div>
+      <h2>No push-ups, no scroll.</h2>
+      <ol class="steps">
+        <li><span>Pick the apps you want locked: TikTok, Instagram, YouTube, anything.</span></li>
+        <li><span>Want to scroll? Prop your phone on the floor and do push-ups or squats in front of the camera.</span></li>
+        <li><span>Every full rep adds 1 minute. Half reps get REP DENIED. The camera runs on your phone; video is never uploaded.</span></li>
+        <li><span>Minutes run out, the apps lock again. Earn more the same way.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="try">
+    <div class="wrap try-grid">
+      <div>
+        <div class="kicker">Try the counter now</div>
+        <h2>The rep counter already works.</h2>
+        <p>Open the demo on your phone, allow the camera and do a few push-ups. Every full rep goes into your scroll bank. No camera? Demo mode has buttons that simulate a full rep and a half rep.</p>
+        <div class="btn-row">
+          <a class="btn btn-ink" href="app.html?mode=scroll">Try the rep counter</a>
+          <a class="btn" href="app.html?mode=scroll&amp;demo=1">Open demo mode</a>
+        </div>
+        <div class="status">
+          <strong>Where this is at.</strong> One developer is building this to find out if people want it. The blocker gets built only if enough people sign up. Joining the waitlist is how you vote.
+        </div>
+      </div>
+      <div class="live-frame" id="liveFrame" aria-label="Live demo in demo mode"></div>
+    </div>
+  </section>
+
+  <section class="block waitlist" id="waitlist">
+    <div class="wrap">
+      <div class="kicker" style="color:#cfc3aa">Waitlist</div>
+      <h2>Get told when the blocker is out.</h2>
+      <p>Android first, planned for spring 2027. Leave your email and you get one message when it launches. Ages 13 and up.</p>
+      <div class="btn-row">
+        <a class="btn" data-waitlist href="#waitlist" target="_blank" rel="noopener">Join the waitlist</a>
+      </div>
+      <p class="note">One email when the app launches (plus a test invite only if you ask for one). No spam; unsubscribe any time. <a href="privacy.html?from=scroll">Privacy</a></p>
+      <p class="note">The form is hosted by Tally (opens in a new tab).</p>
+    </div>
+  </section>
+
+  <section class="block faq" id="faq">
+    <div class="wrap">
+      <div class="kicker">FAQ</div>
+      <h2>Questions</h2>
+      <details>
+        <summary>Does the demo block TikTok?</summary>
+        <p>No. A website can't block, detect or unlock other apps. The demo only shows the part that already works: the camera counting full reps and turning them into minutes. Blocking needs the phone app.</p>
+      </details>
+      <details>
+        <summary>When is the app out?</summary>
+        <p>Android first, planned for spring 2027; iPhone after that. That is the plan, not a guarantee. It depends on whether enough people want it.</p>
+      </details>
+      <details>
+        <summary>Will it cost money?</summary>
+        <p>Probably a subscription; the price isn't set yet. The browser demo is free.</p>
+      </details>
+      <details>
+        <summary>Can't I just turn the blocker off?</summary>
+        <p>Yes. It's a tool you set for yourself, not a parental lock. It works by making the scroll cost something: a set of real push-ups.</p>
+      </details>
+      <details>
+        <summary>Does the video leave my phone?</summary>
+        <p>No. The pose model runs inside your browser on your device. The video is not uploaded, saved or recorded. The first time, the demo downloads the pose library from jsDelivr and the model file from Google, the same way any web page loads a file.</p>
+      </details>
+      <details>
+        <summary>How does it decide what counts?</summary>
+        <p>By body position. Push-ups: how low your shoulders drop toward your hands (about a 90&#176; elbow bend), then arms straight again. Squats: knees below about 110&#176;, then back above about 155&#176;. Bad light, baggy clothes or an odd camera angle can confuse it.</p>
+      </details>
+      <details>
+        <summary>Is this a fitness program?</summary>
+        <p>No. It counts reps and turns them into screen time. It is not medical advice and promises no results. Stop if you feel pain.</p>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Rep Denied (working name). Stop if you feel pain. Not medical advice.</span>
+    <span><a href="privacy.html?from=scroll">Privacy</a> &middot; <a href="app.html?mode=scroll">Demo</a></span>
+  </div>
+</footer>
+
+<script>
+  // Desktop only: embed the live demo (in demo mode, no camera) inside a phone frame.
+  (function () {
+    var holder = document.getElementById("liveFrame");
+    if (!holder || !window.matchMedia || !window.matchMedia("(min-width: 820px)").matches) return;
+    var f = document.createElement("iframe");
+    f.src = "app.html?mode=scroll&demo=1";
+    f.title = "Rep Denied scroll demo (demo mode)";
+    f.loading = "lazy";
+    holder.appendChild(f);
+  })();
+</script>
+</body>
+</html>

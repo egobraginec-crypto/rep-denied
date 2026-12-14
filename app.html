@@ -11,10 +11,10 @@
 </head>
 <body>
 <header class="bar">
-  <a class="brand" href="index.html" target="_top">REP DENIED</a>
+  <a class="brand" id="brandLink" href="index.html" target="_top">REP DENIED</a>
   <div class="bar-right">
     <button id="soundBtn" class="chip" type="button" aria-pressed="false">Sound off</button>
-    <a class="chip chip-cta" href="index.html#waitlist" target="_top">Get the app (spring 2027)</a>
+    <a class="chip chip-cta" id="ctaLink" href="index.html#waitlist" target="_top">Get the app (spring 2027)</a>
   </div>
 </header>
 
@@ -26,12 +26,29 @@
       <button type="button" class="link-btn" id="exitDemoBtn">Exit demo</button>
     </div>
 
+    <section class="panel scroll-only" id="bankPanel" aria-labelledby="bankTitle">
+      <div class="panel-tag" id="bankTitle">SCROLL BANK</div>
+      <div class="bank-row">
+        <div class="bank-num" id="bankNum">0</div>
+        <div class="bank-unit">MIN<br>EARNED</div>
+      </div>
+      <p class="small">1 full rep = 1 minute of TikTok, Instagram or YouTube. Half reps earn nothing.</p>
+      <div class="small dim" id="bankToday"></div>
+      <div class="btn-grid">
+        <button type="button" class="btn btn-primary" data-start="quest" data-ex="pushup">Earn with push-ups</button>
+        <button type="button" class="btn btn-primary" data-start="quest" data-ex="squat">Earn with squats</button>
+      </div>
+      <div class="honest-box">
+        <strong>PROTOTYPE.</strong> This demo counts your minutes. It does not block or unlock any apps yet. The blocker app is in development: Android first, planned for spring 2027.
+      </div>
+    </section>
+
     <div id="penaltyBanner" class="penalty-card" hidden>
       <div class="penalty-head">PENALTY QUEST</div>
       <p id="penaltyText"></p>
     </div>
 
-    <section class="panel" aria-labelledby="statusTitle">
+    <section class="panel game-only" aria-labelledby="statusTitle">
       <div class="panel-tag" id="statusTitle">STATUS</div>
       <div class="status-row">
         <div>
@@ -56,7 +73,7 @@
       <div class="small dim" id="pointsText"></div>
     </section>
 
-    <section class="panel" aria-labelledby="questTitle">
+    <section class="panel game-only" aria-labelledby="questTitle">
       <div class="panel-tag" id="questTitle">TODAY'S QUEST</div>
       <div class="quest-line">
         <div class="row-between"><span>Push-ups</span><span id="qPush">0 / 20</span></div>
@@ -74,7 +91,7 @@
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="chTitle">
+    <section class="panel game-only" aria-labelledby="chTitle">
       <div class="panel-tag" id="chTitle">60-SECOND CHALLENGE</div>
       <p class="small">Max valid reps of one exercise in 60 seconds. You get a result card to save or share.</p>
       <div class="small dim" id="bestText"></div>
@@ -89,7 +106,7 @@
       <p class="small dim">Demo mode uses on-screen buttons to simulate a full rep or a half rep. No camera needed.</p>
     </div>
 
-    <div id="demoTools" class="panel" hidden>
+    <div id="demoTools" class="panel game-only" hidden>
       <div class="panel-tag">DEMO TOOLS</div>
       <p class="small">These only change the demo copy, never your real progress.</p>
       <div class="btn-grid">
@@ -100,7 +117,7 @@
 
     <div class="home-foot small dim">
       <p>Video never leaves your phone. Reps are counted in this browser tab.</p>
-      <p><button type="button" class="link-btn" id="resetBtn">Reset my progress</button> &middot; <a href="privacy.html">Privacy</a></p>
+      <p><button type="button" class="link-btn" id="resetBtn">Reset my progress</button> &middot; <a id="privacyLink" href="privacy.html">Privacy</a></p>
     </div>
   </section>
 
@@ -142,7 +159,7 @@
         <div class="counter-row">
           <div class="counter" id="counter" aria-live="polite">0</div>
           <div class="counter-side">
-            <div class="label">VALID</div>
+            <div class="label" id="counterLabel">VALID</div>
             <div class="denied-count"><span id="deniedCount">0</span> denied</div>
             <div class="small" id="questProg"></div>
           </div>
@@ -162,6 +179,29 @@
       </div>
       <p class="small dim center" id="liveNote">Video never leaves your phone. Stop if you feel pain. Not medical advice.</p>
     </div>
+  </section>
+
+  <!-- EARNED: minutes result (scroll mode) -->
+  <section id="scr-earned" class="screen" hidden>
+    <section class="panel">
+      <div class="panel-tag">MINUTES EARNED</div>
+      <div class="bank-row">
+        <div class="bank-num" id="earnedNum">0</div>
+        <div class="bank-unit">MIN<br>OF SCROLL</div>
+      </div>
+      <p id="earnedDetail"></p>
+      <p class="small" id="earnedBank"></p>
+      <div class="honest-box">
+        <strong>PROTOTYPE.</strong> Nothing was unlocked: the demo only counts. The real app will lock the apps you pick and open them for the minutes you earn.
+      </div>
+      <div class="btn-col">
+        <a class="btn btn-primary btn-wide" id="earnedCta" href="scroll.html#waitlist" target="_top">Get the blocker app when it's out</a>
+        <div class="btn-grid">
+          <button type="button" class="btn" id="earnMoreBtn">Earn more</button>
+          <button type="button" class="btn btn-outline" id="earnedHomeBtn">Back</button>
+        </div>
+      </div>
+    </section>
   </section>
 
   <!-- RESULT: challenge card -->
